@@ -1,7 +1,11 @@
 services:
   db:
-    image: postgres:16-alpine
+    # Immagine pinnata per digest (mai "latest").
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
     restart: unless-stopped
+    # Le credenziali derivano dalla stessa configurazione del backend
+    # (backend/.env -> vedi .env.example). I default qui presenti coincidono
+    # con .env.example, così `docker compose up` funziona senza alcun flag.
     environment:
       POSTGRES_USER: ${DATABASE_USER:-postgres}
       POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-postgres}
@@ -20,11 +24,11 @@ services:
     build:
       context: ./backend
     restart: unless-stopped
-    # Sorgente unica della configurazione (req 3).
+    # Sorgente unica della configurazione: backend/.env (da .env.example).
     env_file:
       - ./backend/.env
     environment:
-      # Override: dentro Docker il DB si raggiunge col nome del servizio (req 4),
+      # Override: dentro Docker il DB si raggiunge col nome del servizio,
       # non con localhost. pydantic-settings dà priorità alle env var di processo.
       DATABASE_HOST: db
     depends_on:
@@ -39,6 +43,13 @@ services:
       - ./backend/alembic:/app/alembic
     command:
       ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    healthcheck:
+      # One-liner Python: nessun curl da installare nell'immagine.
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   frontend:
     build:
@@ -49,7 +60,8 @@ services:
       VITE_PROXY_TARGET: http://backend:8000
       VITE_USE_POLLING: "true"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "5173:5173"
     volumes:

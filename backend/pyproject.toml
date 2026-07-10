@@ -3,7 +3,7 @@ name = "backend"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.16.5",
     "fastapi>=0.128.8",
@@ -13,3 +13,18 @@ dependencies = [
     "sqlalchemy>=2.0.51",
     "uvicorn[standard]>=0.39.0",
 ]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.8.0",
+    "pytest>=8.3.0",
+    "httpx>=0.28.0",
+]
+
+[tool.ruff.lint]
+# E/F: errori e stile pycodestyle+pyflakes; I: ordinamento import.
+select = ["E", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,16 +1,16 @@
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import engine_from_config, pool
+
+# Import dei modelli: popola Base.metadata con tutte le tabelle
+# (necessario perché l'autogenerate le "veda").
+import app.models  # noqa: F401
+from alembic import context
 
 # Sorgente unica della connection string: derivata da app/core/config.py.
 # NON viene ricostruita qui, per evitare duplicazioni di DATABASE_URL.
 from app.db.base import Base
 from app.db.database import DATABASE_URL
-
-# Import dei modelli: popola Base.metadata con tutte le tabelle
-# (necessario perché l'autogenerate le "veda").
-import app.models  # noqa: F401
 
 # Oggetto di configurazione Alembic (legge alembic.ini).
 config = context.config

@@ -1,13 +1,17 @@
-# Immagine Node leggera per il dev server Vite.
-FROM node:22-alpine
+# Immagine pinnata per digest (mai "latest"). Node 22 LTS alpine.
+FROM node:22-alpine@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2
 
 WORKDIR /app
 
+# L'immagine node include già l'utente non-root "node": gli assegno la workdir.
+RUN chown node:node /app
+USER node
+
 # Cache dei moduli: si reinstalla solo se cambiano i manifest.
-COPY package.json package-lock.json ./
+COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci
 
-COPY . .
+COPY --chown=node:node . .
 
 EXPOSE 5173
 
